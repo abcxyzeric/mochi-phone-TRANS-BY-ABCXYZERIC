@@ -1,0 +1,8 @@
+{
+  "display_name": "mochi-phone",
+  "author": "justinggx",
+  "version": "4.5.6",
+  "loading_order": 1,
+  "requires": [],
+  "js": "index.js?v=347"
+}
