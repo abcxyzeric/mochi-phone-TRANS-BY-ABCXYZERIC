@@ -4856,7 +4856,7 @@ function getCurrentCharName(ctx) {
 function isForbiddenPhoneContactName(nameRaw, ctx) {
   const name = (nameRaw || '').trim();
   if (!name) return true;
-  const invalid = /^(sillytavern|tavern|system|assistant|ai|user|me|self|myself|tôi|chính mình)$/i;
+  const invalid = /^(sillytavern|tavern|system|assistant|ai|user|me|self|myself|\u6211|\u81ea\u5df1|tôi|chính mình)$/i;
   if (invalid.test(name)) return true;
   const userName = (ctx?.name1 || '').trim();
   if (userName && name.toLowerCase() === userName.toLowerCase()) return true;
@@ -9115,8 +9115,8 @@ function sendSMS() {
       if (!textEl) return;
       // xóa dòng chỉ lệnh OOC dạng [...] khỏi innerHTML
       let html = textEl.innerHTML || '';
-      // khớp [gợi ý tin nhắn SMS điện thoại:...] / [chỉ lệnh tường thuật:...] / [gợi ý chat nhóm điện thoại:...] và các biến thể HTML escape của chúng
-      html = html.replace(/\[(?:gợi ý tin nhắn SMS điện thoại|chỉ lệnh tường thuật|gợi ý chat nhóm điện thoại)[^\]]*\]/g, '');
+      // khớp cả nhãn tiếng Trung lẫn tiếng Việt của các prompt điện thoại
+      html = html.replace(/\[(?:\u624b\u673a\u77ed\u4fe1\u63d0\u793a|\u53d9\u4e8b\u6307\u4ee4|\u624b\u673a\u7fa4\u804a\u63d0\u793a|gợi ý tin nhắn SMS điện thoại|chỉ lệnh tường thuật|gợi ý chat nhóm điện thoại)[^\]]*\]/g, '');
       // dọn các xuống dòng/br thừa
       html = html
         .replace(/(?:<br\s*\/?>[\s]*){2,}/gi, '<br>')
@@ -9566,7 +9566,7 @@ function cleanPhoneFallbackReply(raw, fromName) {
   // loại bỏ các thẻ có cấu trúc
   text = text.replace(/<[^>]{1,80}>/g, ' ');
   // các dòng chứa từ khóa "đoạn tổng kết kỳ lạ" thường gặp
-  const badLine = /(cốt truyện tóm lược|hướng đi câu chuyện|kiểm thử liên hệ|chưa giải quyết|quy tắc|trạng thái|Stage|DAILY_NOTE|FLASH_MEMORY|BROKEN_RULES|INBOX|tiến độ quan hệ|mục|danh sách)/i;
+  const badLine = /(\u5267\u60c5\u6458\u8981|\u6545\u4e8b\u8d70\u5411|\u8054\u7cfb\u6d4b\u8bd5|\u672a\u89e3\u51b3|\u89c4\u5219|\u72b6\u6001|\u5173\u7cfb\u8fdb\u5ea6|\u6761\u76ee|\u6e05\u5355|cốt truyện tóm lược|hướng đi câu chuyện|kiểm thử liên hệ|chưa giải quyết|quy tắc|trạng thái|tiến độ quan hệ|mục|danh sách|Stage|DAILY_NOTE|FLASH_MEMORY|BROKEN_RULES|INBOX)/i;
   const lines = text
     .split(/\n+/)
     .map(s => s.trim())
@@ -9582,7 +9582,7 @@ function cleanPhoneFallbackReply(raw, fromName) {
   // nếu không thì lấy câu đầu tiên trông giống hội thoại
   const first = lines.find(s => s.length >= 2 && s.length <= 80);
   if (!first) return '';
-  return first.replace(/^\s*[^A-Za-z0-9\u00C0-\u1EF9]+/, '').slice(0, 80).trim();
+  return first.replace(/^\s*[^\u4e00-\u9fa5A-Za-z0-9\u00C0-\u1EF9]+/, '').slice(0, 80).trim();
 }
 
 function sanitizeSmsText(text) {
@@ -11246,7 +11246,7 @@ async function generateAIDiary() {
     var ts = String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0');
     var diaryText = resp.trim();
     // Trích ngày tháng trong cốt truyện từ đầu nội dung (ví dụ dạng "2023-11-15")
-    var storyDateMatch = diaryText.match(/^(\d{4}-\d{1,2}-\d{1,2}|\d{4}\/\d{1,2}\/\d{1,2}|\d{1,2}\/\d{1,2})/);
+  var storyDateMatch = diaryText.match(/^(\d{4}\u5e74\d{1,2}\u6708\d{1,2}\u65e5|\d{4}-\d{1,2}-\d{1,2}|\d{4}\/\d{1,2}\/\d{1,2}|\d{1,2}\u6708\d{1,2}\u65e5|\d{1,2}\/\d{1,2})/);
     if (storyDateMatch) dateStr = storyDateMatch[1];
     STATE.diary = STATE.diary || [];
     STATE.diary.push({ id: 'diary_' + now.getTime(), date: dateStr, time: ts, author: 'ai', text: diaryText, reply: null });
@@ -11920,11 +11920,11 @@ function hidePhoneTagsInChat(targetMesId) {
 function hideOocInUserBubbles() {
   document.querySelectorAll('.mes[is_user="true"] .mes_text').forEach(el => {
     let html = el.innerHTML || '';
-    // Khớp [gợi ý tin nhắn SMS điện thoại:...] / [chỉ lệnh tường thuật:...] / [gợi ý chat nhóm điện thoại:...] kể cả khi có nhiều dòng
+    // Khớp cả nhãn tiếng Trung lẫn tiếng Việt của các prompt điện thoại, kể cả khi có nhiều dòng
     const before = html;
-    html = html.replace(/\[(?:gợi ý tin nhắn SMS điện thoại|chỉ lệnh tường thuật|gợi ý chat nhóm điện thoại)[^\]]*\]/g, '');
+    html = html.replace(/\[(?:\u624b\u673a\u77ed\u4fe1\u63d0\u793a|\u53d9\u4e8b\u6307\u4ee4|\u624b\u673a\u7fa4\u804a\u63d0\u793a|gợi ý tin nhắn SMS điện thoại|chỉ lệnh tường thuật|gợi ý chat nhóm điện thoại)[^\]]*\]/g, '');
     // Dự phòng cho bản xuống dòng: một số trình duyệt render xuống dòng thành <br>, làm cặp ngoặc bị tách dòng
-    html = html.replace(/\[(?:điện thoạitin nhắn SMSgợi ý|tường thuậtchỉ lệnh|điện thoạichat nhómgợi ý)[\s\S]*?\]/g, '');
+    html = html.replace(/\[(?:\u624b\u673a\u77ed\u4fe1\u63d0\u793a|\u53d9\u4e8b\u6307\u4ee4|\u624b\u673a\u7fa4\u804a\u63d0\u793a|gợi ý tin nhắn SMS điện thoại|chỉ lệnh tường thuật|gợi ý chat nhóm điện thoại)[\s\S]*?\]/g, '');
     if (html !== before) {
       // Dọn các dòng trống dư
       html = html
@@ -12456,7 +12456,7 @@ function lgDeleteSavedTheme(idx) {
   const saved = (() => { try { return JSON.parse(localStorage.getItem('rp_saved_themes') || '[]'); } catch(e) { return []; } })();
   saved.splice(idx, 1);
   // đánh số lại
-  saved.forEach((s, i) => { if (/^phương án \d+$/.test(s.label)) s.label = `phương án ${i+1}`; });
+  saved.forEach((s, i) => { if (/^(?:\u65b9\u6848|phương án) \d+$/.test(s.label)) s.label = `phương án ${i+1}`; });
   localStorage.setItem('rp_saved_themes', JSON.stringify(saved));
   lgRenderSavedThemes();
 }
@@ -12593,9 +12593,9 @@ function lgTsSanitizeInput(raw) {
   let s = String(raw || '').slice(0, 200);
   // 2. Gỡ các tiền tố/mẫu chỉ lệnh prompt injection hay gặp (không tham lam, chỉ làm sạch các trường hợp rõ ràng)
   //    giữ lại các mô tả màu sắc Việt-Anh bình thường, chỉ loại bỏ các chỉ lệnh đóng vai/ghi đè rõ ràng
-  s = s.replace(/bỏ qua(trước đó|phía trước|bên trên|toàn bộ|phía trên).*?(chỉ lệnh|quy tắc|yêu cầu|thiết lập)/gi, '');
+  s = s.replace(/(?:\u5ffd\u7565(\u524d\u9762|\u4e4b\u524d|\u4e0a\u9762|\u6240\u6709|\u4ee5\u4e0a).*?(\u6307\u4ee4|\u89c4\u5219|\u8981\u6c42|\u8bbe\u5b9a)|bỏ qua(trước đó|phía trước|bên trên|toàn bộ|phía trên).*?(chỉ lệnh|quy tắc|yêu cầu|thiết lập))/gi, '');
   s = s.replace(/ignore\s+(all\s+)?(previous|above|prior)\s+(instructions?|rules?|prompts?)/gi, '');
-  s = s.replace(/(bạn|ngươi)( bây giờ)? là|now\s+you\s+(are|act|play)/gi, '');
+  s = s.replace(/(?:\u4f60(\u73b0\u5728)?\u662f|(bạn|ngươi)( bây giờ)? là|now\s+you\s+(are|act|play))/gi, '');
   s = s.replace(/system\s*:/gi, '');
   s = s.replace(/assistant\s*:/gi, '');
   return s.trim();
@@ -13738,7 +13738,7 @@ function _fmtMoney(raw) {
   if (raw == null || raw === '') return '—';
   const s = String(raw).trim();
   // Nếu đã có đơn vị chữ thì trả về luôn
-  if (/(?:vạn|tỷ|triệu|nghìn|trăm|đồng|điểm)/i.test(s)) return s;
+  if (/[\u4e07\u4ebf\u5143\u5343\u767e]/.test(s) || /(?:vạn|tỷ|triệu|nghìn|trăm|đồng|điểm)/i.test(s)) return s;
   const n = parseFloat(s.replace(/[,，\s]/g, ''));
   if (isNaN(n)) return s;
   if (Math.abs(n) >= 1e8) return (n / 1e8).toFixed(2).replace(/\.?0+$/, '') + ' tỷ';
@@ -13803,6 +13803,7 @@ function _paintBankBody(data) {
     html += `<div class="rp-bank-card"><div class="rp-bank-section-title">cơ cấu tài sản</div><div class="rp-asset-list">`;
     assets.forEach(item => {
       const neg = _isNeg(item.amount) || item.type === 'loan' || item.type === 'debt'
+                  || (item.label || '').includes('\u8d37') || (item.label || '').includes('\u503a')
                   || (item.label || '').includes('vay') || (item.label || '').includes('nợ');
       const amtStr = `${currency}${_fmtMoney(item.amount)}`;
       html += `
@@ -14970,8 +14971,8 @@ function _extractCharNames(ctx, char) {
   // Đồng thời tìm thêm bí danh, tên tiếng Anh... trong description
   const desc = (char && char.description) || '';
   const aliasPatterns = [
-    /(?:tên tiếng Anh|alias|also known as|aka)[::：\s]+([A-Za-z\u00C0-\u1EF9·\s]{2,30})/gi,
-    /(?:bí danh|còn gọi là|tên khác)[::：\s]*([A-Za-z\u00C0-\u1EF9·\s]{2,20})/gi,
+    /(?:\u82f1\u6587\u540d|\u82f1\u540d|tên tiếng Anh|alias|also known as|aka)[::：\s]+([A-Za-z\u4e00-\u9fa5\u00C0-\u1EF9·\s]{2,30})/gi,
+    /(?:\u53c8\u540d|\u4e5f\u53eb|\u522b\u540d|bí danh|còn gọi là|tên khác)[::：\s]*([A-Za-z\u4e00-\u9fa5\u00C0-\u1EF9·\s]{2,20})/gi,
   ];
   aliasPatterns.forEach(re => {
     let m;
@@ -15086,9 +15087,9 @@ function g2048GetPersona() {
     var filtered2 = src2.split('\n').filter(function(line) {
       var l = line.trim();
       if (!l) return false;
-      if (l.includes('quyền hạn::') || l.includes('chỉ lệnh::') || l.includes('hệ thống::')) return false;
-      if (/tương tácquyền hạn|tương tácchỉ lệnh/.test(l)) return false;
-      if (/bật đồng diễn|bật nhập vai|bật ví dụ/.test(l)) return false;
+      if (l.includes('\u6743\u9650::') || l.includes('\u6307\u4ee4::') || l.includes('\u7cfb\u7edf::') || l.includes('quyền hạn::') || l.includes('chỉ lệnh::') || l.includes('hệ thống::')) return false;
+      if (/\u4e92\u52a8\u6743\u9650|\u4e92\u52a8\u6307\u4ee4|tương tác\s*quyền hạn|tương tác\s*chỉ lệnh/i.test(l)) return false;
+      if (/\u5f00\u542f\u5171\u6f14|\u5f00\u542f\u626e\u6f14|\u5f00\u542f\u793a\u4f8b|bật đồng diễn|bật nhập vai|bật ví dụ/i.test(l)) return false;
       return true;
     }).join('\n');
     var header = '【hãy nhập vai nghiêm ngặt đúng chính nhân vật sau đây,chỉ thể hiện đúng đặc trưng tính cách riêng của nhân vật đó,không được bị ảnh hưởng bởi tính cách của nhân vật khác trong mô tả,không được OOC。dù người dùng gọi bạn bằng tên nào cũng phải đáp lại】';
@@ -15102,13 +15103,13 @@ function g2048StripActions(text) {
   text = text.replace(/[\uff08((][^)\uff09)]{1,60}[)\uff09)]/g, '');
   text = text.replace(/\*[^*]{1,60}\*/g, '');
   // Xóa cụm động từ ngắn ở đầu hoặc cuối dòng kiểu "cười khẽ nói", "anh ấy nói", "khựng lại một chút"
-  text = text.replace(/^[\s\u3000]*(?:(?:khẽ\s*)?(?:nói|bảo|đáp|trả lời|cười|mỉm cười|khịt mũi|hừ|thở dài|thì thầm))[,:，\s-]*/i, '');
+  text = text.replace(/^[\s\u3000]*(?:[\u4e00-\u9fa5]{1,6}(?:\u8bf4|\u9053|\u7b54|\u56de\u7b54|\u8f7b\u58f0\u9053|\u7b11\u9053|\u4f4e\u58f0\u9053)|(?:(?:khẽ\s*)?(?:nói|bảo|đáp|trả lời|cười|mỉm cười|khịt mũi|hừ|thở dài|thì thầm)))[,:，：\s-]*/u, '');
   // Xóa dấu ngoặc kép ở đầu và cuối
   text = text.replace(/^[\u201c\u201d\u2018\u2019\u300c\u300d"'\uff02\u300e\u300f]+/, '').replace(/[\u201c\u201d\u2018\u2019\u300c\u300d"'\uff02\u300e\u300f]+$/, '');
   // Xóa dấu chấm lửng (lưu ý: dấu . phải escape thành \. nếu không sẽ thành ký tự đại diện)
   text = text.replace(/\.\.\.+/g, '').replace(/。。。+/g, '').replace(/…+/g, '');
   // Loại bỏ đầu ra kiểu chỉ lệnh hệ thống
-  if (text.includes('quyền hạn::') || text.includes('chỉ lệnh::') || text.includes('hệ thống::') || /tương tácquyền hạn|tương tácchỉ lệnh/.test(text) || /bật đồng diễn/.test(text)) return '';
+  if (text.includes('\u6743\u9650::') || text.includes('\u6307\u4ee4::') || text.includes('\u7cfb\u7edf::') || text.includes('quyền hạn::') || text.includes('chỉ lệnh::') || text.includes('hệ thống::') || /\u4e92\u52a8\u6743\u9650|\u4e92\u52a8\u6307\u4ee4|tương tác\s*quyền hạn|tương tác\s*chỉ lệnh/i.test(text) || /\u5f00\u542f\u5171\u6f14|\u5f00\u542f\u626e\u6f14|\u5f00\u542f\u793a\u4f8b|bật đồng diễn|bật nhập vai|bật ví dụ/i.test(text)) return '';
   // Gộp khoảng trắng thừa
   text = text.replace(/\s{2,}/g, ' ').trim();
   return text;
@@ -17343,18 +17344,18 @@ function cleanGameReply(raw, charName) {
   // 0. Gỡ tiền tố charName
   if (charName) {
     const escaped = charName.replace(/[.*+?^${}()|\[\]\\]/g, '\\$&');
-    text = text.replace(new RegExp('^\\s*' + escaped + '\\s*(?:nói|bảo|đáp|trả lời|thì thầm|nhấn mạnh)?\\s*[:："“]?\\s*', 'i'), '');
+    text = text.replace(new RegExp('^\\s*' + escaped + '\\s*(?:\\u8bf4|\\u9053|\\u7b54|\\u56de\\u7b54|\\u8868\\u793a|\\u8f7b\\u58f0\\u9053|nói|bảo|đáp|trả lời|thì thầm|nhấn mạnh)?\\s*[:：\"“]?\\s*', 'i'), '');
   }
-  text = text.replace(/^[\s\u3000]*(?:(?:khẽ\s*)?(?:nói|bảo|đáp|trả lời|thì thầm))[：:\"\u201c\u300c]?\s*/i, '');
+  text = text.replace(/^[\s\u3000]*(?:[\u4e00-\u9fa5]{1,6}(?:\u8bf4|\u9053|\u7b54|\u56de\u7b54|\u8f7b\u58f0\u9053)|(?:(?:khẽ\s*)?(?:nói|bảo|đáp|trả lời|thì thầm)))[：:"\u201c\u300c]?\s*/u, '');
 
   // 0b. Gỡ các ngoặc kiểu "(về...)" hoặc "(...)" mang tính meta, đây là kiểu AI hay lặp lại tên nhiệm vụ
-  text = text.replace(/^[（\(]\s*(về|nhiệm vụ|câu hỏi)[^）\)]{0,40}[）\)]\s*/g, '').trim();
+  text = text.replace(/^[（\(]\s*(\u5173\u4e8e|\u4efb\u52a1|\u95ee\u9898|về|nhiệm vụ|câu hỏi)[^）\)]{0,40}[）\)]\s*/g, '').trim();
   // Nếu cả đoạn chỉ là một cụm nằm trong ngoặc thì cũng dọn luôn
   if (/^[（\(][^）\)]{0,60}[）\)]\s*$/.test(text)) {
     // Nếu toàn bộ là ngoặc thì thử lấy nội dung bên trong ra
     const inner = text.replace(/^[（\(]|[）\)]\s*$/g, '').trim();
     // Nếu bên trong ngoặc chỉ là các từ meta kiểu "về/nhiệm vụ/câu hỏi" thì xóa trắng luôn
-    if (/^(về|nhiệm vụ|câu hỏi|câu hỏi này|nhiệm vụ này)/.test(inner)) text = '';
+    if (/^(\u5173\u4e8e|\u4efb\u52a1|\u95ee\u9898|\u8fd9\u4e2a\u95ee\u9898|\u6b64\u4efb\u52a1|về|nhiệm vụ|câu hỏi|câu hỏi này|nhiệm vụ này)/.test(inner)) text = '';
     else text = inner;
   }
 
@@ -17373,11 +17374,11 @@ function cleanGameReply(raw, charName) {
   // 5. Xóa các dòng nhãn thẻ
   text = text.replace(/^【[^】]{1,30}】[::*]?\s*/gm, '').trim();
   text = text.replace(/^\[[A-Z][A-Z\s:_\-]{1,30}\]\s*/gm, '').trim();
-  text = text.replace(/\[[A-Za-z][A-Za-z0-9\s\u00C0-\u1EF9:_\-]{0,20}\]/g, '').trim();
+  text = text.replace(/\[[A-Za-z\u4e00-\u9fa5][A-Za-z0-9\u4e00-\u9fa5\s\u00C0-\u1EF9:_\-]{0,20}\]/g, '').trim();
   text = text.replace(/【[^】]{1,30}】/g, '').trim();
 
   // 5c. Xóa cả dòng meta kiểu "người kể chuyện/Phase/quy tắc sáng tác"
-  text = text.replace(/^(?:người kể chuyện|Phase|tiền đề|quy tắc sáng tác|tuân theo|dưới đây là|tôi sẽ|cam kết:|quy tắc:|yêu cầu:)[^\n]*/gm, '').trim();
+  text = text.replace(/^(?:\u8bf4\u4e66\u4eba|\u524d\u7f6e|\u521b\u4f5c\u89c4\u5219|\u9075\u5faa|\u4ee5\u4e0b\u662f|\u5982\u4e0b\u662f|\u6211\u5c06|\u627f\u8bfa\uff1a|\u89c4\u5219\uff1a|\u8981\u6c42\uff1a|người kể chuyện|Phase|tiền đề|quy tắc sáng tác|tuân theo|dưới đây là|sau đây là|tôi sẽ|cam kết:|quy tắc:|yêu cầu:)[^\n]*/gm, '').trim();
 
   // 6. Ưu tiên trích lời thoại nằm trong dấu ngoặc kép
   const quoteMatch = text.match(/["""\u201c\u300c]([^"""\u201d\u300d\n]{2,80})["""\u201d\u300d]/);
@@ -17390,7 +17391,7 @@ function cleanGameReply(raw, charName) {
   }
 
   // 7. Dò lời thoại theo từng dòng
-  const noiseRe = /^(\d+[.)、]|tóm lược|chưa giải quyết|hướng đi câu chuyện|DAILY_NOTE|FLASH_MEMORY|BROKEN_RULES|INBOX|STATUS|GUANXI|POWER|DETOX|RULE|người kể chuyện|Phase|tiền đề|sáng tác|tuân theo|dưới đây là|sau đây là|dựa theo quy tắc|thực hiện|tôi đã|tôi phải|lượt này|cam kết|lưu ý:|cảnh báo:)/i;
+  const noiseRe = /^(\d+[.)、]|\u6458\u8981|\u672a\u89e3\u51b3|\u6545\u4e8b\u8d70\u5411|\u5267\u60c5\u6458\u8981|\u8054\u7cfb\u6d4b\u8bd5|\u5173\u7cfb\u8fdb\u5ea6|\u6761\u76ee|\u6e05\u5355|\u8bf4\u4e66\u4eba|\u524d\u7f6e|\u521b\u4f5c|\u9075\u5faa|\u4ee5\u4e0b\u662f|\u5982\u4e0b\u662f|\u6839\u636e\u89c4\u5219|\u843d\u5b9e|\u6211\u5df2|\u6211\u5fc5\u987b|\u672c\u8f6e|\u627f\u8bfa|\u6ce8\u610f\uff1a|\u8b66\u544a\uff1a|tóm lược|chưa giải quyết|hướng đi câu chuyện|cốt truyện tóm lược|kiểm thử liên hệ|tiến độ quan hệ|mục|danh sách|người kể chuyện|Phase|tiền đề|sáng tác|tuân theo|dưới đây là|sau đây là|dựa theo quy tắc|thực hiện|tôi đã|tôi phải|lượt này|cam kết|lưu ý:|cảnh báo:|DAILY_NOTE|FLASH_MEMORY|BROKEN_RULES|INBOX|STATUS|GUANXI|POWER|DETOX|RULE)/i;
   const isMetaLine = l => /[：:]\s*$/.test(l) || l.length > 100;
   const lines = text.split(/\n+/).map(l => l.trim()).filter(Boolean);
 
@@ -17495,9 +17496,9 @@ function lgGetPersona() {
     const filtered = src.split('\n').filter(l => {
       const s = l.trim();
       if (!s) return false;
-      if (s.includes('quyền hạn::') || s.includes('chỉ lệnh::') || s.includes('hệ thống::')) return false;
-      if (/tương tácquyền hạn|tương tácchỉ lệnh/.test(s)) return false;
-      if (/bật đồng diễn|bật nhập vai|bật ví dụ/.test(s)) return false;
+      if (s.includes('\u6743\u9650::') || s.includes('\u6307\u4ee4::') || s.includes('\u7cfb\u7edf::') || s.includes('quyền hạn::') || s.includes('chỉ lệnh::') || s.includes('hệ thống::')) return false;
+      if (/\u4e92\u52a8\u6743\u9650|\u4e92\u52a8\u6307\u4ee4|tương tác\s*quyền hạn|tương tác\s*chỉ lệnh/i.test(s)) return false;
+      if (/\u5f00\u542f\u5171\u6f14|\u5f00\u542f\u626e\u6f14|\u5f00\u542f\u793a\u4f8b|bật đồng diễn|bật nhập vai|bật ví dụ/i.test(s)) return false;
       return true;
     }).join('\n');
 
